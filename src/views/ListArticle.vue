@@ -2,6 +2,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import CardArticle from '../components/CardArticle.vue'
+import { catalogFetch, isDemoCatalog } from '../services/productService'
 
 
 import imgVeloElec from '../assets/images/velo_electrique.webp'
@@ -12,6 +13,7 @@ const props = defineProps(['typeVelo', 'title', 'typeArticle'])
 const route = useRoute()
 const allData = ref([]) 
 const loading = ref(true)
+const loadError = ref(false)
 
 
 const heroImage = computed(() => {
@@ -55,10 +57,11 @@ const fetchCategories = async () => {
   try {
     const isAccessoire = props.typeArticle === 'Accessoires'
     const url = isAccessoire
-      ? 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api/CategorieAccessoire/GetCategories'
-      : 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api/CategorieVelo/GetCategories'
+      ? 'CategorieAccessoire/GetCategories'
+      : 'CategorieVelo/GetCategories'
 
-    const res = await fetch(url)
+    const res = await catalogFetch(url)
+    if (!res.ok) throw new Error(`Catalogue : ${res.status}`)
     const data = await res.json()
 
     const newMap = new Map()
@@ -88,14 +91,16 @@ const fetchCategories = async () => {
 
 const fetchData = async () => {
   loading.value = true
+  loadError.value = false
   try {
     const isAccessoire = props.typeArticle === 'Accessoires'
 
     const urlArticles = isAccessoire
-      ? 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api/Accessoire/GetAccessoires'
-      : 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api/VarianteVelo/GetVariantes'
+      ? 'Accessoire/GetAccessoires'
+      : 'VarianteVelo/GetVariantes'
 
-    const response = await fetch(urlArticles)
+    const response = await catalogFetch(urlArticles)
+    if (!response.ok) throw new Error(`Catalogue : ${response.status}`)
     const data = await response.json()
     const rawData = data.$values || data || []
 
@@ -133,6 +138,7 @@ const fetchData = async () => {
   } catch (error) {
     console.error("Erreur API :", error)
     allData.value = []
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -201,7 +207,11 @@ const syncFiltersFromUrl = () => {
   if (route.query.filterType === 'categorie' && fId) {
     selectedCategories.value = [fId]
   } else {
-    selectedCategories.value = []
+    const filter = typeof route.query.filter === 'string' ? route.query.filter.toLowerCase() : ''
+    const category = filter && allRawCategories.value.find(item =>
+      item.nomCategorie.trim().toLowerCase() === filter,
+    )
+    selectedCategories.value = category ? [category.idCategorie] : []
   }
 }
 
@@ -243,7 +253,7 @@ const modelesAffichés = computed(() => {
     const matchCategory = idsValides.length === 0 || idsValides.includes(idCat)
 
     const searchTerm = searchQuery.value.toLowerCase().trim()
-    const itemName = item.idModeleNavigation?.nomModele?.toLowerCase() || item.nom?.toLowerCase() || ''
+    const itemName = (item.idModeleNavigation?.nomModele || item.nomArticle || item.nom || '').toLowerCase()
     const itemRef = item.reference?.toLowerCase() || ''
     const matchSearch = searchTerm === '' || itemName.includes(searchTerm) || itemRef.includes(searchTerm)
     
@@ -332,9 +342,10 @@ onMounted(async () => {
         </div>
 
         <div class="header-right">
-          <p v-if="!loading && modelesAffichés" class="count">
+          <p v-if="!loading && !loadError" class="count">
             {{ modelesAffichés.length }} modèles
           </p>
+          <p v-if="isDemoCatalog" class="count">Catalogue de démonstration</p>
         </div>
       </header>
 
@@ -361,7 +372,7 @@ onMounted(async () => {
               class="price-slider"
               aria-label="Définir le budget maximum"
             >
-            <div class="price-value" aria-live="polite">{{ filterPrice.toLocaleString() }} €</div>
+            <div class="price-value" aria-live="polite">{{ filterPrice.toLocaleString('fr-FR') }} €</div>
           </fieldset>
 
           <fieldset v-if="availableCategories.length > 0" class="filter-section">
@@ -413,6 +424,7 @@ onMounted(async () => {
 
         <main class="main-content">
           <div v-if="loading" class="loader">Chargement des produits...</div>
+          <div v-else-if="loadError" class="loader" role="status">Le catalogue est indisponible.</div>
 
           <div v-else class="products-container">
             <div class="products-grid">

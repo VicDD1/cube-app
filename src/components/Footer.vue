@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { catalogFetch } from '../services/productService'
 
 const categories = ref([])
 const isLoaded = ref(false)
@@ -7,7 +8,8 @@ const isLoaded = ref(false)
 
 const fetchCategories = async () => {
   try {
-    const res = await fetch('https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api/CategorieVelo/GetCategories')
+    const res = await catalogFetch('CategorieVelo/GetCategories')
+    if (!res.ok) throw new Error(`Catalogue : ${res.status}`)
     const data = await res.json()
 
     const flatList = []

@@ -5,14 +5,12 @@ import { useAppStore } from './stores/useStore'
 
 import Header from './components/Header.vue'
 import Footer from './components/Footer.vue'
-import ChatBot from './components/ChatBot.vue'
 import CookieConsent from './components/CookieConsent.vue'
 
 const route = useRoute()
 const appStore = useAppStore()
 
 const showCookies = ref(false)
-const showChatbot = ref(false)
 
 
 const isCommercial = computed(() => {
@@ -80,11 +78,9 @@ onMounted(() => {
   if (!hasAnswered) {
     setTimeout(() => {
       showCookies.value = true
-      showChatbot.value = true
     }, 3000)
   } else {
     showCookies.value = true
-    showChatbot.value = true
   }
 })
 
@@ -98,7 +94,6 @@ onUnmounted(() => {
   
   <main class="main-content">
     <router-view />
-    <ChatBot v-if="showChatbot && !isCommercial" />
   </main>
 
   <Footer v-if="!isCommercial && !['login', 'creer-compte', 'connexion-choice'].includes($route.name)" />

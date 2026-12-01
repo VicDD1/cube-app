@@ -303,7 +303,7 @@ onMounted(() => {
                  <span class="p-qty">{{ item.quantiteSelectionnee }}x</span>
                  <span class="p-name">{{ item.nomArticle || item.reference }}</span>
                </div>
-              <span class="p-price">{{ (item.prixUnitaire * item.quantiteSelectionnee).toLocaleString() }} €</span>
+              <span class="p-price">{{ (item.prixUnitaire * item.quantiteSelectionnee).toLocaleString('fr-FR') }} €</span>
             </div>
           </div>
 
@@ -333,7 +333,7 @@ onMounted(() => {
 
           <div class="summary-total">
             <span class="total-label">TOTAL TTC</span>
-            <span class="total-amount">{{ finalTotalCart.toLocaleString() }} €</span>
+            <span class="total-amount">{{ finalTotalCart.toLocaleString('fr-FR') }} €</span>
           </div>
           
           <button class="pay-btn" @click="openPaymentModal" :disabled="!selectedAddressId">PROCÉDER AU PAIEMENT</button>
@@ -345,7 +345,7 @@ onMounted(() => {
       <div class="modal-content">
         <button class="modal-close" @click="showPaymentModal = false">✖</button>
         <h3>PAIEMENT SÉCURISÉ</h3>
-        <p class="modal-subtitle">Montant à régler : <strong>{{ finalTotalCart.toLocaleString() }} €</strong></p>
+        <p class="modal-subtitle">Montant à régler : <strong>{{ finalTotalCart.toLocaleString('fr-FR') }} €</strong></p>
         
         <div class="payment-methods">
           <button class="gateway-btn stripe-btn" @click="selectStripe">

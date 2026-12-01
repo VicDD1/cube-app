@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import StoreLocator from '../components/StoreLocator.vue'
 import { useAppStore } from '../stores/useStore'
 import CubeCalculator from '@/components/CubeCalculator.vue';
+import { catalogFetch, isDemoCatalog } from '../services/productService'
 
 const route = useRoute()
 const router = useRouter()
@@ -93,6 +94,7 @@ const handleStoreAction = () => {
 }
 
 const addToCart = async () => {
+  if (isDemoCatalog) return
   if (!selectedTaille.value) {
     sizeError.value = true
     setTimeout(() => { sizeError.value = false }, 600)
@@ -231,7 +233,7 @@ const fetchGeometries = async (idModele, tailles) => {
   const geoData = {}
   for (const taille of tailles) {
     try {
-      const res = await fetch(`${API_BASE}/AGeometrie/GetByModeleAndTaille/${idModele}/${taille.idTaille}`)
+      const res = await catalogFetch(`AGeometrie/GetByModeleAndTaille/${idModele}/${taille.idTaille}`)
       const data = await res.json()
       data.forEach(item => {
         const nom = item.idGeometrieNavigation.nomGeometrie
@@ -245,30 +247,34 @@ const fetchGeometries = async (idModele, tailles) => {
 
 const fetchData = async () => {
   loading.value = true
+  article.value = null
+  articlesSimilaires.value = []
+  accessoiresCompatibles.value = []
   try {
     const cleanRef = reference.value
     const endpoint = isVelo.value ? 'VarianteVelo/GetFullDetails' : 'Accessoire/GetDetails'
     
     const fetchPromises = [
-      fetch(`${API_BASE}/${endpoint}/${cleanRef}`),
-      fetch(`${API_BASE}/ACaracteristique/GetByArticle/${cleanRef}`),
-      fetch(`${API_BASE}/Articles/GetStock/${cleanRef}`),
-      fetch(`${API_BASE}/Articles/GetSimilar/${cleanRef}`)
+      catalogFetch(`${endpoint}/${cleanRef}`),
+      catalogFetch(`ACaracteristique/GetByArticle/${cleanRef}`),
+      catalogFetch(`Articles/GetStock/${cleanRef}`),
+      catalogFetch(`Articles/GetSimilar/${cleanRef}`)
     ]
 
     
     if (isVelo.value) {
-      fetchPromises.push(fetch(`${API_BASE}/Accessoire/GetCompatibleWith/${cleanRef}`).catch(()=>null))
+      fetchPromises.push(catalogFetch(`Accessoire/GetCompatibleWith/${cleanRef}`).catch(()=>null))
     }
 
     const responses = await Promise.all(fetchPromises)
     const [resDetail, resCarac, resInv, resSimilar] = responses
 
+    if (!resDetail.ok) return
     article.value = await resDetail.json()
-    caracteristiques.value = await resCarac.json()
+    caracteristiques.value = resCarac.ok ? await resCarac.json() : []
     
-    const stockData = await resInv.json()
-    inventaire.value = stockData.articleInventaires 
+    const stockData = resInv.ok ? await resInv.json() : {}
+    inventaire.value = stockData.articleInventaires?.$values || stockData.articleInventaires || []
 
     if (resSimilar.ok) {
       const similarData = await resSimilar.json()
@@ -286,7 +292,7 @@ const fetchData = async () => {
     }
 
     if (isVelo.value && article.value?.idModele) {
-      const resModel = await fetch(`${API_BASE}/Modele/GetDetails/${article.value.idModele}`)
+      const resModel = await catalogFetch(`Modele/GetDetails/${article.value.idModele}`)
       const modelData = await resModel.json()
       const allVariantes = modelData.varianteVelos || []
 
@@ -308,7 +314,7 @@ const fetchData = async () => {
       const idBat = article.value.idBatterie || modelData.idBatterie
       if (idBat) {
         try {
-          const resBatt = await fetch(`${API_BASE}/Batterie/GetById/${idBat}`)
+          const resBatt = await catalogFetch(`Batterie/GetById/${idBat}`)
           if (resBatt.ok) {
             batterieInfo.value = await resBatt.json()
           }
@@ -489,7 +495,7 @@ onMounted(fetchData)
         </div>
 
         <div class="price-box">
-          <span class="price-val">{{ article.prix?.toLocaleString() }} € TTC</span>
+          <span class="price-val">{{ article.prix?.toLocaleString('fr-FR') }} € TTC</span>
           
           <div class="availability-legend">
             <p class="legend-title">LÉGENDE DISPONIBILITÉ <span class="help-circle">?</span></p>
@@ -619,7 +625,7 @@ onMounted(fetchData)
             </div>
             <div class="similar-info">
               <h4 class="similar-name">{{ acc.nomArticle }}</h4>
-              <span class="similar-price">{{ acc.prix?.toLocaleString() }} €</span>
+              <span class="similar-price">{{ acc.prix?.toLocaleString('fr-FR') }} €</span>
             </div>
           </RouterLink>
         </div>
@@ -643,7 +649,7 @@ onMounted(fetchData)
             </div>
             <div class="similar-info">
               <h4 class="similar-name">{{ sim.nomArticle }}</h4>
-              <span class="similar-price">{{ sim.prix?.toLocaleString() }} €</span>
+              <span class="similar-price">{{ sim.prix?.toLocaleString('fr-FR') }} €</span>
             </div>
           </RouterLink>
         </div>
@@ -670,6 +676,7 @@ onMounted(fetchData)
     <div class="bike-wheel"></div>
     <div class="loading-text">CHARGEMENT...</div>
   </div>
+  <div v-else class="loader-container" role="status">Article indisponible.</div>
 </template>
 
 <style scoped>

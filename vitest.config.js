@@ -9,6 +9,7 @@ export default mergeConfig(
       // On utilise happy-dom au lieu de jsdom
       environment: 'happy-dom',
       globals: true,
+      env: { VITE_CUBE_API_URL: 'https://catalog.example' },
       exclude: ['node_modules', 'dist', 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
     }

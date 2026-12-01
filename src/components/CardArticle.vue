@@ -2,13 +2,13 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAppStore } from '../stores/useStore'
+import { catalogFetch } from '../services/productService'
 
 const props = defineProps({
   article: { type: Object, required: true }
 })
 
 const appStore = useAppStore()
-const API_BASE = 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net/api'
 
 const inventaireRaw = ref([])
 const loadingStock = ref(true)
@@ -17,11 +17,13 @@ const loadingStock = ref(true)
 const fetchRealStock = async () => {
   loadingStock.value = true
   try {
-    const res = await fetch(`${API_BASE}/Articles/GetStock/${props.article.reference.trim()}`)
+    const res = await catalogFetch(`Articles/GetStock/${props.article.reference.trim()}`)
+    if (!res.ok) throw new Error(`Stock : ${res.status}`)
     const data = await res.json()
     
     inventaireRaw.value = data.articleInventaires?.$values || data.articleInventaires || []
   } catch (err) {
+    inventaireRaw.value = []
     console.error("Erreur stock card:", err)
   } finally {
     loadingStock.value = false
@@ -81,7 +83,7 @@ const getImageUrl = (ref) => {
       </div>
       
       <div class="card-footer">
-        <span class="prix">{{ article.prix?.toLocaleString() }} €</span>
+        <span class="prix">{{ article.prix?.toLocaleString('fr-FR') }} €</span>
         <div class="btn-arrow">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </div>

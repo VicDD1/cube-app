@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import cors from 'cors';
 
 // Utilisation stricte de la clé secrète (sk_test_...) pour le serveur
-const stripe = new Stripe('sk_test_51ScT0uCLk3AWCZ9LThK3Xc84vMxLxwClrod8rOFeHQsrnhfON7lfHjoU31BMapE5Us7tiGa1h0hwo31lB0Y9Dkxs00UviQwNSz');
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
 
 app.use(express.json());

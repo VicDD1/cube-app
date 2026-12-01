@@ -5,7 +5,7 @@ import { Store, Search, User, ShoppingCart, X } from 'lucide-vue-next'
 import StoreLocator from './StoreLocator.vue'
 import { useAppStore } from '../stores/useStore'
 
-const baseUrl = 'https://apicube-epbsakembjgcghcp.francecentral-01.azurewebsites.net'
+import { catalogFetch } from '../services/productService'
 const router = useRouter()
 const appStore = useAppStore()
 
@@ -56,7 +56,7 @@ const toggleSearch = async () => {
     if (allArticles.value.length === 0) {
       isLoadingSearch.value = true
       try {
-        const res = await fetch(`${baseUrl}/api/Articles/GetArticles`)
+        const res = await catalogFetch('Articles/GetArticles')
         const data = await res.json()
         allArticles.value = data.$values || data.data || data || []
       } catch (e) {
@@ -109,8 +109,8 @@ onMounted(async () => {
 
   try {
     const [resVars, resCats] = await Promise.all([
-      fetch(`${baseUrl}/api/VarianteVelo/GetVariantes`),
-      fetch(`${baseUrl}/api/CategorieVelo/GetCategories`)
+      catalogFetch('VarianteVelo/GetVariantes'),
+      catalogFetch('CategorieVelo/GetCategories')
     ])
     
     const dataVars = await resVars.json()
@@ -185,8 +185,8 @@ const openMenu = async (id) => {
   activeSubName.value = ''
 
   try {
-    const endpoint = id === 'accessoires' ? '/api/CategorieAccessoire/GetMain' : '/api/CategorieVelo/GetMain'
-    const res = await fetch(`${baseUrl}${endpoint}`)
+    const endpoint = id === 'accessoires' ? 'CategorieAccessoire/GetMain' : 'CategorieVelo/GetMain'
+    const res = await catalogFetch(endpoint)
     const data = await res.json()
     let items = data.$values || data.data || data || []
 
@@ -205,8 +205,8 @@ const loadSubCategories = async (id) => {
   models.value = []
   
   try {
-    const endpoint = activeMenuId.value === 'accessoires' ? `/api/CategorieAccessoire/GetSubCategories/${id}` : `/api/CategorieVelo/GetSubCategories/${id}`
-    const res = await fetch(`${baseUrl}${endpoint}`)
+    const endpoint = activeMenuId.value === 'accessoires' ? `CategorieAccessoire/GetSubCategories/${id}` : `CategorieVelo/GetSubCategories/${id}`
+    const res = await catalogFetch(endpoint)
     const data = await res.json()
     let items = data.$values || data.data || data || []
 
@@ -223,8 +223,8 @@ const loadModels = async (id, name) => {
   activeSubName.value = name || ''
   
   try {
-    const endpoint = activeMenuId.value === 'accessoires' ? `/api/Accessoire/GetByCategory/${id}` : `/api/Modele/GetByCategory/${id}`
-    const res = await fetch(`${baseUrl}${endpoint}`)
+    const endpoint = activeMenuId.value === 'accessoires' ? `Accessoire/GetByCategory/${id}` : `Modele/GetByCategory/${id}`
+    const res = await catalogFetch(endpoint)
     const data = await res.json()
     let items = data.$values || data.data || data || []
 
